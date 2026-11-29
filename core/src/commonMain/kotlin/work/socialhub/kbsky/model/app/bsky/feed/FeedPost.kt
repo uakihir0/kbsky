@@ -31,6 +31,8 @@ data class FeedPost(
     /** Reference to the long-form article of mochott (site.mochott.article). */
     @SerialName("site.mochott.longPost")
     var mochottLongPost: RepoStrongRef? = null,
+    /** Seiran-specific metadata that links the post to its Fediverse counterpart. */
+    var seiranPost: FeedPostSeiranPost? = null,
 ) : RecordUnion() {
     companion object {
         const val TYPE = BlueskyTypes.FeedPost
