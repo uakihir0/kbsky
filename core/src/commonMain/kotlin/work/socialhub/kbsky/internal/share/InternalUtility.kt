@@ -132,6 +132,7 @@ object InternalUtility {
         auth: AuthProvider
     ): HttpResponse {
         addContentLabelersHeader(auth.acceptLabelers)
+        addAppViewProxyHeader()
         // TODO timeout setting
 
         val method = Get.value
@@ -150,6 +151,7 @@ object InternalUtility {
         auth: AuthProvider
     ): HttpResponse {
         addContentLabelersHeader(auth.acceptLabelers)
+        addAppViewProxyHeader()
         // TODO timeout setting
 
         val method = Post.value
@@ -169,6 +171,32 @@ object InternalUtility {
         if (acceptLabelers.isNotEmpty()) {
             val labelers = acceptLabelers.joinToString(", ")
             this.header("atproto-accept-labelers", labelers)
+        }
+    }
+
+    /**
+     * Service that `app.bsky.*` requests are proxied to (the Bluesky AppView).
+     */
+    const val BSKY_APPVIEW_PROXY = "did:web:api.bsky.app#bsky_appview"
+
+    /**
+     * Add the `atproto-proxy` header to `app.bsky.*` requests.
+     *
+     * The reference PDS forwards `app.bsky.*` requests to its configured AppView
+     * when the header is absent, but some other PDS implementations
+     * (e.g. Tranquil PDS) reject them with 501 MethodNotImplemented.
+     * A header that is already set (e.g. by XrpcQueryRequest.proxy) is kept.
+     */
+    private fun HttpRequest.addAppViewProxyHeader() {
+
+        val isAppBskyMethod = url?.contains("/xrpc/app.bsky.") == true
+        if (!isAppBskyMethod) {
+            return
+        }
+
+        val hasProxyHeader = header.keys.any { it.equals("atproto-proxy", ignoreCase = true) }
+        if (!hasProxyHeader) {
+            this.header("atproto-proxy", BSKY_APPVIEW_PROXY)
         }
     }
 
