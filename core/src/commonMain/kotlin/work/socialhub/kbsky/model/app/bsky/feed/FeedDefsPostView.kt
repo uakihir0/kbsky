@@ -32,6 +32,12 @@ data class FeedDefsPostView(
      */
     var viewCount: Int? = null,
     var indexedAt: String? = null,
+    /**
+     * Present if the post has been edited.
+     * Timestamp when the version of the post in this view was indexed.
+     * indexedAt is unchanged by edits.
+     */
+    var editedAt: String? = null,
     var viewer: FeedDefsViewerState? = null,
     var labels: List<LabelDefsLabel>? = null,
     var threadgate: FeedDefsThreadgateView? = null,

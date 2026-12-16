@@ -28,6 +28,8 @@ import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostThreadRequest
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostThreadResponse
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostsRequest
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostsResponse
+import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostVersionsRequest
+import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostVersionsResponse
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetQuotesRequest
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetQuotesResponse
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetRepostedByRequest
@@ -108,6 +110,19 @@ interface FeedResource {
     fun getPostsBlocking(
         request: FeedGetPostsRequest
     ): Response<FeedGetPostsResponse>
+
+    /**
+     * Get the version history of a post.
+     * Only versions the AppView accepted as valid edits are included.
+     */
+    suspend fun getPostVersions(
+        request: FeedGetPostVersionsRequest
+    ): Response<FeedGetPostVersionsResponse>
+
+    @JsExport.Ignore
+    fun getPostVersionsBlocking(
+        request: FeedGetPostVersionsRequest
+    ): Response<FeedGetPostVersionsResponse>
 
     /**
      * Get a list of quotes for a given post.

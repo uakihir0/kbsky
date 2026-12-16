@@ -17,7 +17,11 @@ data class RepoPutRecordRequest(
     /** The key of the record. */
     var rkey: String,
     /** The record to put. */
-    var record: RecordUnion
+    var record: RecordUnion,
+    /** Compare and swap with the previous record by CID. */
+    var swapRecord: String? = null,
+    /** Compare and swap with the previous commit by CID. */
+    var swapCommit: String? = null,
 ) : AuthRequest(auth), MapRequest {
 
     override fun toMap(): Map<String, Any> {
@@ -26,6 +30,8 @@ data class RepoPutRecordRequest(
             it.addParam("collection", collection)
             it.addParam("rkey", rkey)
             it.addParam("record", record)
+            it.addParam("swapRecord", swapRecord)
+            it.addParam("swapCommit", swapCommit)
         }
     }
 }
