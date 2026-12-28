@@ -48,13 +48,17 @@ object InternalUtility {
         try {
             val response: HttpResponse = function()
             if (response.status in 200..299) {
-                return ResponseUnit("")
+                return ResponseUnit(
+                    json = "",
+                    headers = response.headers,
+                )
             }
 
             throw handleError(
                 exception = null,
                 status = response.status,
                 body = response.stringBody,
+                headers = response.headers,
             )
         } catch (e: Exception) {
             throw handleError(e)
@@ -66,8 +70,9 @@ object InternalUtility {
             val response: HttpResponse = function()
             if (response.status in 200..299) {
                 return Response(
-                    response.typedBody(json),
-                    response.stringBody,
+                    data = response.typedBody(json),
+                    json = response.stringBody,
+                    headers = response.headers,
                 )
             }
 
@@ -75,6 +80,7 @@ object InternalUtility {
                 exception = null,
                 status = response.status,
                 body = response.stringBody,
+                headers = response.headers,
             )
         } catch (e: Exception) {
             throw handleError(e)
@@ -101,6 +107,7 @@ object InternalUtility {
         exception: Exception?,
         status: Int? = null,
         body: String? = null,
+        headers: Map<String, List<String>> = emptyMap(),
     ): RuntimeException {
 
         // ATProtocolException is already handled.
@@ -109,17 +116,28 @@ object InternalUtility {
         }
 
         if (body != null) {
-            val response = fromJson<ErrorResponse>(body)
+            val response = try {
+                fromJson<ErrorResponse>(body)
+            } catch (_: Exception) {
+                null
+            }
             return ATProtocolException(
-                message = response.messageForDisplay(),
+                message = response?.messageForDisplay() ?: body,
                 exception = exception,
                 status = status,
                 body = body,
                 response = response,
+                headers = headers,
             )
         }
 
-        return ATProtocolException(exception)
+        return ATProtocolException(
+            message = null,
+            exception = exception,
+            status = status,
+            body = null,
+            headers = headers,
+        )
     }
 
     fun httpRequest(config: ATProtocolConfig): HttpRequest {

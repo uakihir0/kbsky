@@ -154,7 +154,7 @@ class ActorResourceImpl(
         return Response(ActorUpdateProfileResponse().also {
             it.uri = r.data.uri
             it.cid = r.data.cid
-        }, r.json)
+        }, r.json, r.headers)
     }
 
     override fun updateProfileBlocking(

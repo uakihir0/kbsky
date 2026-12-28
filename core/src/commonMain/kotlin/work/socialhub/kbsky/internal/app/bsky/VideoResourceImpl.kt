@@ -120,7 +120,7 @@ class VideoResourceImpl(
 
             // If 409 comes in, convert to JobState.
             if (e.status == 409 && e.body != null) {
-                return Response(fromJson(e.body), e.body)
+                return Response(fromJson(e.body), e.body, e.headers)
             }
 
             throw e
