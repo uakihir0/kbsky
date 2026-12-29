@@ -6,12 +6,19 @@ The OAuth procedure outlined below is an example using kbsky. For more detailed 
 
 ## Procedure
 
-First, access the endpoint to retrieve meta information in order to obtain the various endpoints.
+First, retrieve the OAuth metadata from the PDS that hosts the user's account.
+
+> Note: `https://bsky.social` is the entryway and does not serve `/.well-known/oauth-protected-resource`. Use the PDS host from the user's DID document (the `#atproto_pds` service endpoint), for example `https://oyster.us-east.host.bsky.network`.
 
 ```kotlin
+val pdsUri = "{{PDS URL}}" // e.g. https://oyster.us-east.host.bsky.network
+
 val auth = AuthFactory
-    .instance(BSKY_SOCIAL.uri)
-    .wellKnown()
+    .instance(pdsUri)
+
+// Fetches protected resource metadata and configures the authorization server
+// (e.g. https://bsky.social) from its authorization_servers field.
+auth.wellKnown()
     .oAuthProtectedResource()
 
 auth.wellKnown()
