@@ -7,12 +7,19 @@
 
 ## 手順
 
-初めに各種エンドポイントを取得するために、メタ情報を取得するエンドポイントにアクセスします。
+初めに、ユーザーのアカウントをホストしている PDS から OAuth のメタ情報を取得します。
+
+> 注意: `https://bsky.social` はエントリーウェイであり、`/.well-known/oauth-protected-resource` を提供していません。ユーザーの DID ドキュメントの `#atproto_pds` サービスエンドポイントに記載された PDS ホスト（例: `https://oyster.us-east.host.bsky.network`）を指定してください。
 
 ```kotlin
+val pdsUri = "{{PDS URL}}" // 例: https://oyster.us-east.host.bsky.network
+
 val auth = AuthFactory
-    .instance(BSKY_SOCIAL.uri)
-    .wellKnown()
+    .instance(pdsUri)
+
+// 保護リソースのメタ情報を取得し、authorization_servers の値（例: https://bsky.social）で
+// 認可サーバーを設定します。
+auth.wellKnown()
     .oAuthProtectedResource()
 
 auth.wellKnown()
