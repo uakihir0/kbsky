@@ -48,26 +48,9 @@ object InternalUtility {
         try {
             val response: HttpResponse = function()
             if (response.status in 200..299) {
-                return ResponseUnit("")
-            }
-
-            throw handleError(
-                exception = null,
-                status = response.status,
-                body = response.stringBody,
-            )
-        } catch (e: Exception) {
-            throw handleError(e)
-        }
-    }
-
-    suspend inline fun <reified T> proceed(crossinline function: suspend () -> HttpResponse): Response<T> {
-        try {
-            val response: HttpResponse = function()
-            if (response.status in 200..299) {
-                return Response(
-                    response.typedBody(json),
-                    response.stringBody,
+                return ResponseUnit(
+                    json = "",
+                    headers = response.headers,
                 )
             }
 
@@ -75,10 +58,44 @@ object InternalUtility {
                 exception = null,
                 status = response.status,
                 body = response.stringBody,
+                headers = response.headers,
             )
         } catch (e: Exception) {
             throw handleError(e)
         }
+    }
+
+    suspend inline fun <reified T> proceed(crossinline function: suspend () -> HttpResponse): Response<T> {
+        val response: HttpResponse = try {
+            function()
+        } catch (e: Exception) {
+            throw handleError(e)
+        }
+
+        if (response.status in 200..299) {
+            val data: T = try {
+                response.typedBody(json)
+            } catch (e: Exception) {
+                throw handleError(
+                    exception = e,
+                    status = response.status,
+                    body = response.stringBody,
+                    headers = response.headers,
+                )
+            }
+            return Response(
+                data = data,
+                json = response.stringBody,
+                headers = response.headers,
+            )
+        }
+
+        throw handleError(
+            exception = null,
+            status = response.status,
+            body = response.stringBody,
+            headers = response.headers,
+        )
     }
 
     fun xrpc(config: ATProtocolConfig, path: String? = null): String {
@@ -101,6 +118,7 @@ object InternalUtility {
         exception: Exception?,
         status: Int? = null,
         body: String? = null,
+        headers: Map<String, List<String>> = emptyMap(),
     ): RuntimeException {
 
         // ATProtocolException is already handled.
@@ -109,17 +127,28 @@ object InternalUtility {
         }
 
         if (body != null) {
-            val response = fromJson<ErrorResponse>(body)
+            val response = try {
+                fromJson<ErrorResponse>(body)
+            } catch (_: Exception) {
+                null
+            }
             return ATProtocolException(
-                message = response.messageForDisplay(),
+                message = response?.messageForDisplay() ?: body,
                 exception = exception,
                 status = status,
                 body = body,
                 response = response,
+                headers = headers,
             )
         }
 
-        return ATProtocolException(exception)
+        return ATProtocolException(
+            message = null,
+            exception = exception,
+            status = status,
+            body = null,
+            headers = headers,
+        )
     }
 
     fun httpRequest(config: ATProtocolConfig): HttpRequest {

@@ -120,7 +120,15 @@ class VideoResourceImpl(
 
             // If 409 comes in, convert to JobState.
             if (e.status == 409 && e.body != null) {
-                return Response(fromJson(e.body), e.body)
+                val body = e.body
+                val response = try {
+                    fromJson<VideoUploadVideoResponse>(body)
+                } catch (_: Exception) {
+                    null
+                }
+                if (response != null) {
+                    return Response(response, body, e.headers)
+                }
             }
 
             throw e
