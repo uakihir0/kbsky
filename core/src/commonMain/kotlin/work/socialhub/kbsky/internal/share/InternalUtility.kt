@@ -66,25 +66,36 @@ object InternalUtility {
     }
 
     suspend inline fun <reified T> proceed(crossinline function: suspend () -> HttpResponse): Response<T> {
-        try {
-            val response: HttpResponse = function()
-            if (response.status in 200..299) {
-                return Response(
-                    data = response.typedBody(json),
-                    json = response.stringBody,
-                    headers = response.headers,
-                )
-            }
-
-            throw handleError(
-                exception = null,
-                status = response.status,
-                body = response.stringBody,
-                headers = response.headers,
-            )
+        val response: HttpResponse = try {
+            function()
         } catch (e: Exception) {
             throw handleError(e)
         }
+
+        if (response.status in 200..299) {
+            val data: T = try {
+                response.typedBody(json)
+            } catch (e: Exception) {
+                throw handleError(
+                    exception = e,
+                    status = response.status,
+                    body = response.stringBody,
+                    headers = response.headers,
+                )
+            }
+            return Response(
+                data = data,
+                json = response.stringBody,
+                headers = response.headers,
+            )
+        }
+
+        throw handleError(
+            exception = null,
+            status = response.status,
+            body = response.stringBody,
+            headers = response.headers,
+        )
     }
 
     fun xrpc(config: ATProtocolConfig, path: String? = null): String {

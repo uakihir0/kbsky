@@ -11,6 +11,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 class ResponseHeadersTest {
 
@@ -52,6 +54,35 @@ class ResponseHeadersTest {
 
         assertNull(rateLimit.limit)
         assertEquals(10, rateLimit.remaining)
+    }
+
+    @Test
+    @OptIn(ExperimentalTime::class)
+    fun testRetryAfterHttpDate() {
+        val now = Instant.fromEpochSeconds(1767225600L)
+        val rateLimit = assertNotNull(
+            RateLimit.from(
+                mapOf("Retry-After" to listOf("Thu, 01 Jan 2026 00:05:00 GMT")),
+                now,
+            )
+        )
+
+        assertNull(rateLimit.limit)
+        assertEquals(300, rateLimit.retryAfter)
+    }
+
+    @Test
+    @OptIn(ExperimentalTime::class)
+    fun testRetryAfterHttpDateInPast() {
+        val now = Instant.fromEpochSeconds(1924992000L)
+        val rateLimit = assertNotNull(
+            RateLimit.from(
+                mapOf("Retry-After" to listOf("Thu, 01 Jan 2026 00:05:00 GMT")),
+                now,
+            )
+        )
+
+        assertEquals(0, rateLimit.retryAfter)
     }
 
     @Test
@@ -100,6 +131,24 @@ class ResponseHeadersTest {
         assertEquals(rateLimitHeaders.size + 1, exception.headers.size)
         assertEquals(3000, exception.rateLimit?.limit)
         assertEquals(30, exception.rateLimit?.retryAfter)
+    }
+
+    @Test
+    fun testSuccessfulResponseDecodeFailurePreservesHeaders() = runTest {
+        val exception = assertFailsWith<ATProtocolException> {
+            proceed<JsonElement> {
+                HttpResponse(
+                    status = 200,
+                    headers = rateLimitHeaders,
+                    body = "{invalid".encodeToByteArray(),
+                )
+            }
+        }
+
+        assertEquals(200, exception.status)
+        assertEquals("{invalid", exception.body)
+        assertEquals(rateLimitHeaders, exception.headers)
+        assertEquals(3000, exception.rateLimit?.limit)
     }
 
     @Test
