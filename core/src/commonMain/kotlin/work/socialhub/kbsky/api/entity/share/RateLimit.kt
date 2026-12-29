@@ -9,6 +9,7 @@ import kotlinx.datetime.format.char
 import kotlinx.datetime.toInstant
 import kotlin.js.JsExport
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -41,7 +42,7 @@ data class RateLimit(
         private const val POLICY = "RateLimit-Policy"
         private const val RETRY_AFTER = "Retry-After"
 
-        // IMF-fixdate, the preferred HTTP-date format (RFC 9110, Section 5.6.7).
+        // IMF-fixdate, e.g. `Sun, 06 Nov 1994 08:49:37 GMT` (RFC 9110, Section 5.6.7).
         private val HTTP_DATE_FORMAT = LocalDateTime.Format {
             dayOfWeek(DayOfWeekNames.ENGLISH_ABBREVIATED)
             chars(", ")
@@ -57,6 +58,42 @@ data class RateLimit(
             char(':')
             second(Padding.ZERO)
             chars(" GMT")
+        }
+
+        // Obsolete RFC 850 format, e.g. `Sunday, 06-Nov-94 08:49:37 GMT`.
+        // Two-digit years are interpreted within the 1950..2049 window.
+        private val RFC850_DATE_FORMAT = LocalDateTime.Format {
+            dayOfWeek(DayOfWeekNames.ENGLISH_FULL)
+            chars(", ")
+            day(Padding.ZERO)
+            char('-')
+            monthName(MonthNames.ENGLISH_ABBREVIATED)
+            char('-')
+            yearTwoDigits(1950)
+            char(' ')
+            hour(Padding.ZERO)
+            char(':')
+            minute(Padding.ZERO)
+            char(':')
+            second(Padding.ZERO)
+            chars(" GMT")
+        }
+
+        // ANSI C's asctime() format, e.g. `Sun Nov  6 08:49:37 1994`.
+        private val ASCTIME_DATE_FORMAT = LocalDateTime.Format {
+            dayOfWeek(DayOfWeekNames.ENGLISH_ABBREVIATED)
+            char(' ')
+            monthName(MonthNames.ENGLISH_ABBREVIATED)
+            char(' ')
+            day(Padding.SPACE)
+            char(' ')
+            hour(Padding.ZERO)
+            char(':')
+            minute(Padding.ZERO)
+            char(':')
+            second(Padding.ZERO)
+            char(' ')
+            year(Padding.ZERO)
         }
 
         /**
@@ -108,13 +145,30 @@ data class RateLimit(
                 return it.coerceAtLeast(0)
             }
 
-            val date = try {
-                LocalDateTime.parse(value, HTTP_DATE_FORMAT)
-            } catch (_: Exception) {
-                return null
+            val date = parseHttpDate(value) ?: return null
+            val delay = date.toInstant(TimeZone.UTC) - now
+            if (delay <= 0.seconds) {
+                return 0
             }
-            val delay = (date.toInstant(TimeZone.UTC) - now).inWholeSeconds
-            return delay.coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+
+            // Round positive delays up so callers do not retry before the given date.
+            val wholeSeconds = delay.inWholeSeconds
+            val seconds = if (delay > wholeSeconds.seconds) wholeSeconds + 1 else wholeSeconds
+            return seconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        }
+
+        private fun parseHttpDate(value: String): LocalDateTime? {
+            return listOf(
+                HTTP_DATE_FORMAT,
+                RFC850_DATE_FORMAT,
+                ASCTIME_DATE_FORMAT,
+            ).firstNotNullOfOrNull { format ->
+                try {
+                    LocalDateTime.parse(value, format)
+                } catch (_: Exception) {
+                    null
+                }
+            }
         }
 
         private fun Map<String, List<String>>.value(name: String): String? {

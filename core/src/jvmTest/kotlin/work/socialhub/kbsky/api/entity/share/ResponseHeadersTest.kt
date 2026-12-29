@@ -11,6 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -78,6 +79,62 @@ class ResponseHeadersTest {
         val rateLimit = assertNotNull(
             RateLimit.from(
                 mapOf("Retry-After" to listOf("Thu, 01 Jan 2026 00:05:00 GMT")),
+                now,
+            )
+        )
+
+        assertEquals(0, rateLimit.retryAfter)
+    }
+
+    @Test
+    @OptIn(ExperimentalTime::class)
+    fun testRetryAfterHttpDateFractionalDelayRoundsUp() {
+        val now = Instant.fromEpochSeconds(1767225899L) + 500.milliseconds
+        val rateLimit = assertNotNull(
+            RateLimit.from(
+                mapOf("Retry-After" to listOf("Thu, 01 Jan 2026 00:05:00 GMT")),
+                now,
+            )
+        )
+
+        assertEquals(1, rateLimit.retryAfter)
+    }
+
+    @Test
+    @OptIn(ExperimentalTime::class)
+    fun testRetryAfterRfc850HttpDate() {
+        val now = Instant.fromEpochSeconds(1767225600L)
+        val rateLimit = assertNotNull(
+            RateLimit.from(
+                mapOf("Retry-After" to listOf("Wednesday, 01-Jan-31 00:00:00 GMT")),
+                now,
+            )
+        )
+
+        assertEquals(157766400, rateLimit.retryAfter)
+    }
+
+    @Test
+    @OptIn(ExperimentalTime::class)
+    fun testRetryAfterAsctimeHttpDate() {
+        val now = Instant.fromEpochSeconds(1767225600L)
+        val rateLimit = assertNotNull(
+            RateLimit.from(
+                mapOf("Retry-After" to listOf("Wed Jan  1 00:00:00 2031")),
+                now,
+            )
+        )
+
+        assertEquals(157766400, rateLimit.retryAfter)
+    }
+
+    @Test
+    @OptIn(ExperimentalTime::class)
+    fun testRetryAfterAsctimeHttpDateInPast() {
+        val now = Instant.fromEpochSeconds(1767225600L)
+        val rateLimit = assertNotNull(
+            RateLimit.from(
+                mapOf("Retry-After" to listOf("Sun Nov  6 08:49:37 1994")),
                 now,
             )
         )
