@@ -132,6 +132,32 @@ stream.eventCallback(
     })
 ```
 
+## テストの実行
+
+テストは各モジュール（例: `core/src/jvmTest`）に配置されています。認証情報は環境変数 `ATP_HANDLE` / `ATP_PASSWORD` に設定するか、プロジェクトルートの `secrets.json` に記述します（`secrets.json.default` をコピーして編集してください）。
+
+```json
+{
+  "bluesky": {
+    "ATP_HANDLE": "your-handle.bsky.social",
+    "ATP_PASSWORD": "your-app-password"
+  }
+}
+```
+
+セッションが必要なテストはセットアップ時にセッションを作成するため、事前のセッション作成や `jwt.txt` の用意は不要です。
+
+任意のテストは以下のように実行できます。
+
+```shell
+./gradlew :core:jvmTest --tests "*GetPostThreadV2Test*"
+```
+
+テスト結果は以下に出力されます。
+
+- `core/build/reports/tests/jvmTest/index.html`
+- `core/build/test-results/jvmTest/TEST-*.xml`
+
 ## ライセンス
 
 MIT License

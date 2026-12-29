@@ -147,6 +147,32 @@ stream.eventCallback(
     })
 ```
 
+## Running Tests
+
+Tests live in each module (for example, `core/src/jvmTest`). They read credentials from the `ATP_HANDLE` and `ATP_PASSWORD` environment variables, or from `secrets.json` in the project root (copy `secrets.json.default` and fill it in):
+
+```json
+{
+  "bluesky": {
+    "ATP_HANDLE": "your-handle.bsky.social",
+    "ATP_PASSWORD": "your-app-password"
+  }
+}
+```
+
+Tests that require a session create one during setup, so you do not need to create one beforehand or prepare `jwt.txt`.
+
+Run any test with Gradle, for example:
+
+```shell
+./gradlew :core:jvmTest --tests "*GetPostThreadV2Test*"
+```
+
+Test reports are written to:
+
+- `core/build/reports/tests/jvmTest/index.html`
+- `core/build/test-results/jvmTest/TEST-*.xml`
+
 ## License
 
 MIT License
