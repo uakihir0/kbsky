@@ -17,6 +17,7 @@ import work.socialhub.kbsky.BlueskyTypes.FeedGetLikes
 import work.socialhub.kbsky.BlueskyTypes.FeedGetListFeed
 import work.socialhub.kbsky.BlueskyTypes.FeedGetPostThread
 import work.socialhub.kbsky.BlueskyTypes.FeedGetPosts
+import work.socialhub.kbsky.BlueskyTypes.FeedGetPostVersions
 import work.socialhub.kbsky.BlueskyTypes.FeedGetQuotes
 import work.socialhub.kbsky.BlueskyTypes.FeedGetRepostedBy
 import work.socialhub.kbsky.BlueskyTypes.FeedGetSuggestedFeeds
@@ -55,6 +56,8 @@ import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostThreadRequest
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostThreadResponse
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostsRequest
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostsResponse
+import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostVersionsRequest
+import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetPostVersionsResponse
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetQuotesRequest
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetQuotesResponse
 import work.socialhub.kbsky.api.entity.app.bsky.feed.FeedGetRepostedByRequest
@@ -180,6 +183,27 @@ class FeedResourceImpl(
     ): Response<FeedGetPostsResponse> {
         return toBlocking {
             getPosts(request)
+        }
+    }
+
+    override suspend fun getPostVersions(
+        request: FeedGetPostVersionsRequest
+    ): Response<FeedGetPostVersionsResponse> {
+
+        return proceed {
+            httpRequest(config)
+                .url(xrpc(config, FeedGetPostVersions))
+                .accept(MediaType.JSON)
+                .queries(request.toMap())
+                .getWithAuth(request.auth)
+        }
+    }
+
+    override fun getPostVersionsBlocking(
+        request: FeedGetPostVersionsRequest
+    ): Response<FeedGetPostVersionsResponse> {
+        return toBlocking {
+            getPostVersions(request)
         }
     }
 

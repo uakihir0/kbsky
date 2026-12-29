@@ -17,10 +17,12 @@ import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoCreateRecordResponse
 import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoDeleteRecordRequest
 import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoDescribeRepoRequest
 import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoDescribeRepoResponse
+import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoGetRawRecordResponse
 import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoGetRecordRequest
 import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoGetRecordResponse
 import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoListRecordsRequest
 import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoListRecordsResponse
+import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoPutRawRecordRequest
 import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoPutRecordRequest
 import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoPutRecordResponse
 import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoUploadBlobRequest
@@ -124,6 +126,23 @@ class RepoResourceImpl(
         request: RepoGetRecordRequest
     ): Response<RepoGetRecordResponse> = toBlocking { getRecord(request) }
 
+    override suspend fun getRawRecord(
+        request: RepoGetRecordRequest
+    ): Response<RepoGetRawRecordResponse> {
+
+        return proceed {
+            httpRequest(config)
+                .url(xrpc(config, RepoGetRecord))
+                .accept(MediaType.JSON)
+                .queries(request.toMap())
+                .get()
+        }
+    }
+
+    override fun getRawRecordBlocking(
+        request: RepoGetRecordRequest
+    ): Response<RepoGetRawRecordResponse> = toBlocking { getRawRecord(request) }
+
     override suspend fun listRecords(
         request: RepoListRecordsRequest
     ): Response<RepoListRecordsResponse> {
@@ -157,6 +176,23 @@ class RepoResourceImpl(
     override fun putRecordBlocking(
         request: RepoPutRecordRequest
     ): Response<RepoPutRecordResponse> = toBlocking { putRecord(request) }
+
+    override suspend fun putRawRecord(
+        request: RepoPutRawRecordRequest
+    ): Response<RepoPutRecordResponse> {
+
+        return proceed {
+            httpRequest(config)
+                .url(xrpc(config, RepoPutRecord))
+                .accept(MediaType.JSON)
+                .json(request.toMappedJson())
+                .postWithAuth(request.auth)
+        }
+    }
+
+    override fun putRawRecordBlocking(
+        request: RepoPutRawRecordRequest
+    ): Response<RepoPutRecordResponse> = toBlocking { putRawRecord(request) }
 
     override suspend fun uploadBlob(
         request: RepoUploadBlobRequest

@@ -3,10 +3,7 @@ package work.socialhub.kbsky.internal.app.bsky
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
-import work.socialhub.kbsky.ATProtocolTypes.RepoPutRecord
 import work.socialhub.kbsky.BlueskyConfig
 import work.socialhub.kbsky.BlueskyTypes.ActorGetPreferences
 import work.socialhub.kbsky.BlueskyTypes.ActorGetProfile
@@ -30,7 +27,7 @@ import work.socialhub.kbsky.api.entity.app.bsky.actor.ActorSearchActorsTypeahead
 import work.socialhub.kbsky.api.entity.app.bsky.actor.ActorUpdateProfileRequest
 import work.socialhub.kbsky.api.entity.app.bsky.actor.ActorUpdateProfileResponse
 import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoGetRecordRequest
-import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoPutRecordResponse
+import work.socialhub.kbsky.api.entity.com.atproto.repo.RepoPutRawRecordRequest
 import work.socialhub.kbsky.api.entity.share.Response
 import work.socialhub.kbsky.api.entity.share.ResponseUnit
 import work.socialhub.kbsky.internal.com.atproto.RepoResourceImpl
@@ -138,18 +135,15 @@ class ActorResourceImpl(
             ?: throw IllegalStateException("response data has no record value")
         val modifiedRecord = mergeProfileRecord(originalRecord, request)
 
-        val r = proceed<RepoPutRecordResponse> {
-            httpRequest(config)
-                .url(xrpc(config, RepoPutRecord))
-                .accept(MediaType.JSON)
-                .json(buildJsonObject {
-                    put("repo", request.auth.did)
-                    put("collection", ActorProfile)
-                    put("rkey", "self")
-                    put("record", modifiedRecord)
-                }.toString())
-                .postWithAuth(request.auth)
-        }
+        val r = repoResource.putRawRecord(
+            RepoPutRawRecordRequest(
+                auth = request.auth,
+                repo = request.auth.did,
+                collection = ActorProfile,
+                rkey = "self",
+                record = modifiedRecord,
+            )
+        )
 
         return Response(ActorUpdateProfileResponse().also {
             it.uri = r.data.uri

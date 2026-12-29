@@ -26,6 +26,12 @@ data class EmbedRecordViewRecord(
     var quoteCount: Int? = null,
     var embeds: List<EmbedViewUnion>? = null,
     var indexedAt: String? = null,
+    /**
+     * Present if the record has been edited.
+     * Timestamp when the current version of the record was indexed.
+     * indexedAt is unchanged by edits.
+     */
+    var editedAt: String? = null,
     var opThreadPostIndex: Int? = null,
     var opThreadPostCount: Int? = null,
 ) : EmbedRecordViewUnion() {
